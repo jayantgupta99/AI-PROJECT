@@ -4,7 +4,7 @@ FRAME & BRICK CAFÉ
 A student café website designed to introduce the café, showcase its menu, support the ordering flow, collect customer reviews, and provide visitor information.
 
 Live Website:
-https://cafe-website-indol-sigma.vercel.app/
+https://cafe-ai-website.vercel.app
 
 
 PROJECT TEAM AND RESPONSIBILITIES

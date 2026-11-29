@@ -48,10 +48,71 @@ pick(0);
 /* menu */
 let cat="All";const cats=["All",...new Set(MENU.map(m=>m.c))];
 function renderTabs(){const t=$("#tabs");t.replaceChildren();cats.forEach(c=>{const b=el("button","tab",c);b.setAttribute("aria-pressed",c===cat);b.onclick=()=>{cat=c;renderTabs();renderItems()};t.appendChild(b)})}
+const cart={};
+function addBtn(n){const b=el("button","add","Add to order");b.onclick=()=>qty(n,1);return b}
 function renderItems(){const w=$("#items");w.replaceChildren();MENU.filter(m=>cat==="All"||m.c===cat).forEach(m=>{
  const d=el("div","item");const im=el("img");im.src=IMG[m.k];im.alt=m.n;
- const h=el("h3");h.append(el("span",null,m.n),el("span",null,"₹"+m.p));d.append(im,h,el("p",null,m.d));w.appendChild(d)})}
+ const h=el("h3");h.append(el("span",null,m.n),el("span",null,"₹"+m.p));d.append(im,h,el("p",null,m.d),cart[m.n]?stepper(m.n):addBtn(m.n));w.appendChild(d)})}
 renderTabs();renderItems();
+
+/* ordering */
+const GST=.05;let step="cart",payM="cash",online="UPI",cust={name:"",table:""},rec=null,orderNo=Number(store.get("fb-order",1000));
+const rs=n=>"₹"+n.toFixed(2);
+function lines(){return MENU.filter(m=>cart[m.n]>0).map(m=>({n:m.n,q:cart[m.n],p:m.p,t:m.p*cart[m.n]}))}
+function calc(L){const sub=L.reduce((a,l)=>a+l.t,0),tax=Math.round(sub*GST*100)/100;return{sub,tax,total:sub+tax}}
+function qty(n,d){cart[n]=Math.max(0,(cart[n]||0)+d);renderItems();bar();if($("#dlg").open&&step==="cart")draw()}
+function stepper(n){const w=el("div","qty");const mi=el("button",null,"−");mi.setAttribute("aria-label","Remove one "+n);mi.onclick=()=>qty(n,-1);
+ const pl=el("button",null,"+");pl.setAttribute("aria-label","Add one "+n);pl.onclick=()=>qty(n,1);w.append(mi,el("span",null,String(cart[n]||0)),pl);return w}
+function bar(){const L=lines(),c=L.reduce((a,l)=>a+l.q,0);$("#obar").hidden=!c;$("#obarTxt").textContent=c+(c===1?" item":" items")+" · "+rs(calc(L).total)+" with tax"}
+function row(cls,a,b){const r=el("div",cls);r.append(el("span",null,a),el("span",null,b));return r}
+function totals(c){const t=el("div","tot");t.append(row("","Subtotal",rs(c.sub)),row("","GST (5%)",rs(c.tax)),row("grand","Total",rs(c.total)));return t}
+function head(t){const h=el("div","dh");const t2=el("h2",null,t);t2.id="dTitle";const x=el("button","x","✕");x.setAttribute("aria-label","Close");x.onclick=()=>$("#dlg").close();h.append(t2,x);return h}
+function acts(...b){const a=el("div","acts noprint");b.forEach(x=>a.appendChild(x));return a}
+function btn(t,fn,alt){const b=el("button","btn"+(alt?" alt":""),t);b.type="button";b.onclick=fn;return b}
+function draw(){
+ const B=$("#dBody");B.replaceChildren();const L=lines(),c=calc(L);
+ if(step==="cart"){
+  B.appendChild(head("Your order"));
+  if(!L.length){B.append(el("p","note","Your order is empty."),acts(btn("Back to menu",()=>$("#dlg").close())));return}
+  L.forEach(l=>{const r=el("div","ln");r.append(el("span",null,l.n),stepper(l.n),el("span",null,rs(l.t)));B.appendChild(r)});
+  B.appendChild(totals(c));
+  const f=el("div","two");
+  const n1=el("label",null,"Name (optional)");const i1=el("input");i1.maxLength=30;i1.value=cust.name;i1.oninput=()=>cust.name=i1.value;n1.appendChild(i1);
+  const n2=el("label",null,"Table no.");const i2=el("input");i2.maxLength=4;i2.value=cust.table;i2.oninput=()=>cust.table=i2.value;n2.appendChild(i2);
+  f.append(n1,n2);B.appendChild(f);
+  B.appendChild(acts(btn("Add more items",()=>$("#dlg").close(),true),btn("Choose payment",()=>{step="pay";draw()})));
+ }else if(step==="pay"){
+  B.appendChild(head("Payment"));
+  B.appendChild(totals(c));
+  [["cash","Cash","Pay at the counter when you are done."],["online","Online","UPI, card or net banking."]].forEach(([v,t,s])=>{
+   const l=el("label","opt");const r=el("input");r.type="radio";r.name="pm";r.checked=payM===v;r.onchange=()=>{payM=v;draw()};
+   const d=el("div");d.append(el("b",null,t),el("small",null,s));l.append(r,d);B.appendChild(l)});
+  if(payM==="online"){const s=el("div","sub");["UPI","Card","Net banking"].forEach(v=>{const b=el("button","tab",v);b.type="button";b.setAttribute("aria-pressed",online===v);b.onclick=()=>{online=v;draw()};s.appendChild(b)});B.append(s,el("p","note","This is a demo. No real payment is taken."))}
+  const go=btn(payM==="cash"?"Place order":"Pay "+rs(c.total),()=>{
+   if(payM==="cash"){place();return}
+   go.disabled=true;go.textContent="Processing…";setTimeout(place,900)});
+  B.appendChild(acts(btn("Back",()=>{step="cart";draw()},true),go));
+ }else{
+  B.appendChild(head("Receipt"));
+  const R=el("div","rcpt");R.append(el("h3",null,"Frame & Brick Café"),el("div","c","12 Foundry Lane, Old Mill District"),el("div","c",rec.when.toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})));
+  const m=el("div");m.style.margin=".8rem 0";m.append(row("rr","Order no.",rec.no));
+  if(rec.name)m.appendChild(row("rr","Name",rec.name));if(rec.table)m.appendChild(row("rr","Table",rec.table));R.appendChild(m);
+  rec.L.forEach(l=>R.appendChild(row("rr",l.q+" × "+l.n,rs(l.t))));
+  R.appendChild(totals(rec));
+  const paid=rec.pm==="online";
+  R.appendChild(row("rr","Payment",paid?"Online ("+rec.via+")":"Cash"));
+  const st=el("div",null);st.style.marginTop=".6rem";st.append(el("span","stamp",paid?"PAID":"PAY AT COUNTER"));R.appendChild(st);
+  R.appendChild(el("p","c","Thank you for visiting!"));
+  B.append(R,acts(btn("Print receipt",()=>window.print(),true),btn("New order",()=>{$("#dlg").close()})));
+ }
+}
+function place(){
+ const L=lines(),c=calc(L);orderNo++;store.set("fb-order",orderNo);
+ rec=Object.assign({no:"FB-"+orderNo,when:new Date(),L,name:cust.name.trim(),table:cust.table.trim(),pm:payM,via:online},c);
+ Object.keys(cart).forEach(k=>delete cart[k]);renderItems();bar();step="receipt";draw();
+}
+$("#viewOrder").onclick=()=>{step="cart";draw();$("#dlg").showModal()};
+$("#dlg").addEventListener("click",e=>{if(e.target===$("#dlg"))$("#dlg").close()});
 
 /* reviews */
 const SEED=[

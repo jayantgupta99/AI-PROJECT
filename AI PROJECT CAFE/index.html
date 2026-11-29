@@ -45,6 +45,10 @@
   <h2 class="t">Menu</h2>
   <div class="tabs" id="tabs" role="group" aria-label="Menu category"></div>
   <div class="items" id="items"></div>
+  <div class="obar" id="obar" hidden>
+    <span id="obarTxt"></span>
+    <button class="btn" id="viewOrder">View order</button>
+  </div>
 </section>
 
 <!-- REVIEWS -->
@@ -80,7 +84,7 @@
     <div>
       <h3>Find us</h3>
       <p>12 Foundry Lane<br>Old Mill District<br>Corner building with the black-framed windows.</p>
-      <p>Phone: 000 000 0000<br>hello@frameandbrick.example</p>
+      <p>Phone: <a href="tel:+919876543210">+91 98765 43210</a><br>Email: <a href="mailto:frameandbrick@gmail.com">frameandbrick@gmail.com</a></p>
       <div class="row"><button class="btn" id="openNow"></button></div>
     </div>
     <div>
@@ -91,6 +95,7 @@
 </section>
 </main>
 <footer>Frame &amp; Brick Café. Sample content for a student project.</footer>
+<dialog id="dlg" aria-labelledby="dTitle"><div id="dBody"></div></dialog>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="script.js"></script>

@@ -77,7 +77,7 @@ HOSTING
 The website is deployed using Vercel.
 
 Live Project:
-https://cafe-website-indol-sigma.vercel.app/
+https://cafe-ai-website.vercel.app
 
 
 TEAM ACKNOWLEDGEMENT
